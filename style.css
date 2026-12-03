@@ -601,6 +601,112 @@ dialog {
 dialog[open] { animation: arrive .25s ease-out both; }
 @keyframes arrive { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
 dialog::backdrop { background: #153739a3; }
+#opening {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  animation: none;
+  background: #100e0a;
+  color: #fffaf0;
+}
+#opening::backdrop { background: #100e0a; }
+#opening-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: filter .55s ease;
+}
+#opening[data-phase="title"] #opening-video { filter: brightness(.48) saturate(.8); }
+.opening-controls {
+  position: absolute;
+  inset: auto max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) 1rem;
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+.opening-controls button {
+  color: #fffaf0;
+  background: #221d16e8;
+  border-color: #dacba2;
+  font-size: .86rem;
+}
+.opening-controls button:hover { background: #433224; }
+#opening-enter {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  background: transparent;
+  border: 0;
+  padding: 1.4rem;
+  color: #4c2715;
+}
+.opening-parchment {
+  position: relative;
+  width: min(91%, 650px);
+  display: grid;
+  justify-items: center;
+  gap: clamp(.6rem, 2vw, 1.05rem);
+  padding: clamp(1.1rem, 4vw, 2.8rem) clamp(.6rem, 3vw, 2rem);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 12px, #98612810 12px 13px),
+    radial-gradient(ellipse at center, #fff4d6 0%, #f5dba3 67%, #c8985d 100%);
+  border: 2px solid #8e6034;
+  outline: 1px solid #92623780;
+  outline-offset: -8px;
+  box-shadow: 0 8px 45px #160e09a8, inset 0 0 26px #81532445;
+  animation: unroll-parchment .58s cubic-bezier(.22,.74,.26,1) both;
+}
+.opening-parchment::before, .opening-parchment::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: -.75rem;
+  right: -.75rem;
+  height: .7rem;
+  border: 1px solid #633719;
+  border-radius: 3px;
+  background: linear-gradient(#e1bb77, #a8733e 55%, #764722);
+  box-shadow: 0 2px 6px #4e29185c;
+}
+.opening-parchment::before { top: -.35rem; }
+.opening-parchment::after { bottom: -.35rem; }
+@keyframes unroll-parchment {
+  from { opacity: 0; transform: scaleY(.18); }
+  to { opacity: 1; transform: scaleY(1); }
+}
+#opening-enter:focus-visible { outline: none; }
+#opening-enter:focus-visible .opening-parchment { outline: 2px solid #51311c; outline-offset: 6px; }
+.opening-seal {
+  display: grid;
+  place-items: center;
+  width: clamp(32px, 6vw, 48px);
+  aspect-ratio: 1;
+  border: 2px solid #8a542b;
+  border-radius: 50%;
+  color: #744120;
+}
+.opening-seal .icon { width: 60%; height: 60%; }
+#opening-title {
+  display: block;
+  font: 800 clamp(1.7rem, 7vw, 4.7rem)/.98 var(--display);
+  letter-spacing: -.05em;
+}
+#opening-title > span { display: block; color: #175751; }
+#opening-hint { font-size: clamp(.75rem, 2.6vw, 1rem); color: #53311c; }
 .close {
   position: absolute;
   top: .6rem;

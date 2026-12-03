@@ -10,7 +10,9 @@ Extract the classroom ZIP. On Windows, double-click `Launch Mdina Time Machine.b
 python3 -m http.server 3000 --bind 0.0.0.0
 ```
 
-Open **Missions** for the introduction and six illustrated investigations. Each mission has a flip-to-reveal clue. The evidence cards flip to reveal historical notes in Maltese. The **Timeline**, **Notebook** and **Final** controls open the laboratory, investigation records and final assessment. Choose **Reduce motion** in accessibility settings for a quieter experience.
+Opening the game plays the supplied film. When the parchment title appears, click, tap, or press **Space** to open the mission menu. The film starts muted and has buttons for sound, pause and skip. With reduced motion enabled, choose **Play video** or **Skip video**. Direct mission and teacher links open at their destination.
+
+Open **Missions** for six illustrated investigations. Each mission has a flip-to-reveal clue. The evidence cards flip to reveal historical notes in Maltese. The **Timeline**, **Notebook** and **Final** controls open the laboratory, investigation records and final assessment. Choose **Reduce motion** in accessibility settings for a quieter experience.
 
 Open **Learning outcomes** on any mission to see the Year 5 codes, source links and evidence pupils can show. Teacher Mode provides a printable overview with optional cross-curricular follow-ups, plus the lesson plan, illustrated event cards, worksheets, answer keys, rubric and source register. Select a resource and use **Print this resource** to print it or save it as a PDF.
 

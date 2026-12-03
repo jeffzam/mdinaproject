@@ -34,6 +34,7 @@ function persist() {
 }
 const main = $('#content');
 const dialog = $('#dialog');
+const opening = $('#opening');
 const titles = {home:'Mission Control', lab:'Timeline Laboratory', notebook:'Investigator Notebook', final:'Final Assessment', teacher:'Teacher Mode'};
 missions.forEach((mission, index) => { titles['m' + (index + 1)] = mission[0]; });
 let page = 'home';
@@ -114,10 +115,68 @@ function render(focus = false) {
 }
 function go(target) {
   if (!Object.hasOwn(titles, target)) return;
+  if (opening.open && target !== 'home') opening.close();
   if (dialog.open) dialog.close();
   page = target;
   if (location.hash !== (target === 'home' ? '#home' : '#' + target)) location.hash = target;
   render(true);
+}
+function startOpening() {
+  const video = $('#opening-video');
+  const controls = $('.opening-controls', opening);
+  const play = $('#opening-play');
+  const sound = $('#opening-sound');
+  const skip = $('#opening-skip');
+  const enter = $('#opening-enter');
+  opening.dataset.phase = 'video';
+
+  function showTitle() {
+    if (!opening.open || opening.dataset.phase === 'title') return;
+    opening.dataset.phase = 'title';
+    video.pause();
+    controls.hidden = true;
+    opening.setAttribute('aria-labelledby', 'opening-title');
+    enter.hidden = false;
+    enter.focus();
+  }
+
+  function playVideo() {
+    video.play().catch(error => {
+      if (error.name === 'NotSupportedError') showTitle();
+      // When autoplay is blocked, the Play video button is still available.
+    });
+  }
+
+  video.addEventListener('playing', () => { play.textContent = 'Pause video'; });
+  video.addEventListener('pause', () => { play.textContent = 'Play video'; });
+  video.addEventListener('ended', showTitle);
+  video.addEventListener('error', showTitle);
+  play.addEventListener('click', () => { if (video.paused) playVideo(); else video.pause(); });
+  sound.addEventListener('click', () => {
+    video.muted = !video.muted;
+    sound.textContent = video.muted ? 'Unmute' : 'Mute';
+  });
+  skip.addEventListener('click', showTitle);
+  enter.addEventListener('click', () => opening.close());
+  opening.addEventListener('cancel', event => {
+    event.preventDefault();
+    if (opening.dataset.phase === 'title') opening.close();
+    else showTitle();
+  });
+  opening.addEventListener('close', () => {
+    video.pause();
+    main.focus({preventScroll:true});
+  });
+
+  video.poster = 'assets/opening-poster.webp';
+  video.src = 'assets/opening.mp4';
+  opening.showModal();
+  if (state.settings.reduce || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    play.focus();
+  } else {
+    skip.focus();
+    playVideo();
+  }
 }
 function openDialog(html) {
   $('#dialog-body').innerHTML = html;
@@ -694,3 +753,4 @@ document.querySelectorAll('[data-icon]').forEach(element => element.insertAdjace
 applySettings();
 if (Object.hasOwn(titles,location.hash.slice(1))) page = location.hash.slice(1);
 render();
+if (page === 'home') startOpening();

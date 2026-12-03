@@ -28,6 +28,21 @@
   </header>
   <main id="content" tabindex="-1"></main>
   <footer class="footer"><strong>Discovering Mdina</strong><span lang="mt">Niskopru l-Imdina</span></footer>
+  <dialog id="opening" aria-label="Opening film">
+    <video id="opening-video" aria-label="Opening film" muted playsinline preload="none"></video>
+    <div class="opening-controls" aria-label="Opening film controls">
+      <button id="opening-play" type="button">Play video</button>
+      <button id="opening-sound" type="button">Unmute</button>
+      <button id="opening-skip" type="button">Skip video</button>
+    </div>
+    <button id="opening-enter" type="button" aria-labelledby="opening-title" aria-describedby="opening-hint" hidden>
+      <span class="opening-parchment">
+        <span class="opening-seal" data-icon="clock" aria-hidden="true"></span>
+        <span id="opening-title">The Mdina <span>Time Machine</span></span>
+        <span id="opening-hint">Click, tap, or press Space to continue</span>
+      </span>
+    </button>
+  </dialog>
   <dialog id="dialog" aria-labelledby="dialog-title">
     <div id="dialog-body"></div>
     <form method="dialog"><button class="close" aria-label="Close dialog">×</button></form>
