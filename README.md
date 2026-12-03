@@ -10,13 +10,16 @@ Extract the classroom ZIP. On Windows, double-click `Launch Mdina Time Machine.b
 python3 -m http.server 3000 --bind 0.0.0.0
 ```
 
-Open Mission Control for the introduction, timeline laboratory, six missions, notebook and final assessment. Teacher Mode provides the lesson plan, event cards, worksheets, answer keys, rubric and source register. Select a resource and use **Print this resource** to print it or save it as a PDF.
+Open **Missions** for the introduction and six illustrated investigations. Each mission has a flip-to-reveal clue. The evidence cards flip to reveal historical notes in Maltese. The **Timeline**, **Notebook** and **Final** controls open the laboratory, investigation records and final assessment. Choose **Reduce motion** in accessibility settings for a quieter experience.
+
+Teacher Mode provides the lesson plan, illustrated event cards, worksheets, answer keys, rubric and source register. Select a resource and use **Print this resource** to print it or save it as a PDF.
 
 Progress stays in the current browser profile when storage is available. Handling of storage on file URLs depends on the browser. Download the notebook to retain a classroom record and export the scaled timeline as an SVG. Keep pupils' names and other personal information out of the notebook. Source links are optional and need Internet access. Narration uses installed browser or operating system voices when available.
 
 ## Repository
 
 - `index.html`, `style.css`, `app.js`, `data.js` and `assets/` form the offline application.
+- The artwork consists of original generated storybook illustrations. The bundled DM Sans and Bricolage Grotesque fonts use the SIL Open Font License. License texts are in `assets/fonts/`.
 - `tests/smoke.cjs` exercises the application using Playwright and system Chromium.
 - [Quality assurance](QA.md) documents the checks and review gaps.
 

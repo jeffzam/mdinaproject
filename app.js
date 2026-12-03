@@ -18,7 +18,10 @@ const iconPaths = {
   expand:'<path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/>',
   settings:'<circle cx="12" cy="12" r="3"/><path d="M10 3h4l1 3 3 1 3 3v4l-3 1-1 3-3 3h-4l-1-3-3-1-3-3v-4l3-1 1-3z"/>',
   play:'<path d="m8 4 12 8-12 8z"/>',
-  arrow:'<path d="M3 12h17m-6-6 6 6-6 6"/>'
+  arrow:'<path d="M3 12h17m-6-6 6 6-6 6"/>',
+  flip:'<path d="M20 7H6m4-4L6 7l4 4M4 17h14m-4-4 4 4-4 4"/>',
+  spark:'<path d="M12 2c0 6 4 10 10 10-6 0-10 4-10 10 0-6-4-10-10-10C8 12 12 8 12 2Z"/>',
+  check:'<path d="m5 12 4 4L19 6"/>'
 };
 const icon = name => '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + iconPaths[name] + '</svg>';
 let storage = true;
@@ -43,27 +46,58 @@ const button = (label, action, attrs = '') => '<button data-action="' + action +
 const navigate = (label, target, attrs = '') => '<button data-page="' + target + '" ' + attrs + '>' + label + '</button>';
 const source = key => '<a target="_blank" rel="noopener" href="' + sources[key][1] + '">' + sources[key][0] + '</a>';
 const note = (key, label) => '<label class="field">' + label + '<textarea data-note="' + key + '">' + esc(state.notes[key]) + '</textarea><span class="print-only note-print">' + esc(state.notes[key]) + '</span></label>';
-const heading = (section, title, copy) => '<header class="page-head"><div class="eyebrow">' + section + '</div><h1>' + title + '</h1><p>' + copy + '</p></header>';
+const scene = (group, index, extra = '') => '<span aria-hidden="true" class="scene ' + group + '-scene ' + group + '-' + index + ' ' + extra + '"></span>';
+const heading = (section, title, copy, art = '') => '<header class="page-head' + (art ? ' illustrated-head' : '') + '"><div class="head-copy"><div class="eyebrow">' + section + '</div><h1>' + title + '</h1><p>' + copy + '</p></div>' + art + '</header>';
+const clueText = [
+  'Start with the periods. For two four-digit years, compare from the left until you find different digits.',
+  'Mark 1500 as zero centimetres. How many five-year steps fit between 1500 and your event?',
+  'A year is a position. The gap is how far you travel from one position to the other.',
+  'On a fair timeline, matching spaces must stand for matching numbers of years.',
+  'Ask how many groups of 5, 10 or 20 years fit into 500 years.',
+  'Compare the two distances. The closer date is the one you can reach in fewer years.'
+];
+function clueCard(index, title, clue) {
+  const label = 'clue-' + index;
+  return '<div class="clue-card"><button class="clue-toggle" type="button" data-action="flip-card" aria-expanded="false" aria-controls="' + label + '">' +
+    scene(index === 6 ? 'history' : 'mission', index === 6 ? 7 : index) +
+    '<span class="clue-label"><strong>' + title + '</strong><span>Flip to reveal a clue</span></span>' + icon('flip') + '</button>' +
+    '<div class="card-back" id="' + label + '" hidden><p>' + clue + '</p></div></div>';
+}
 const panel = content => '<section class="panel">' + content + '</section>';
 const feedback = id => '<div class="feedback" id="' + id + '" role="status"></div>';
 const objectives = count => count + ' of 6 missions complete';
 const completed = () => missions.filter((_, i) => state.complete['m' + (i + 1)]).length;
 function nav() {
-  const item = (id, prefix) => navigate(prefix + (id === 'home' ? 'Mission Control' : titles[id]) + (state.complete[id] ? ' <span aria-label="complete">✓</span>' : ''), id, id === page ? 'aria-current="page"' : '');
-  $('#nav').innerHTML = item('home', icon('home')) + item('lab', icon('line')) + '<div class="nav-label">MISSIONS</div>' +
-    missions.map((_, i) => item('m' + (i + 1), '<span class="nav-number">0' + (i + 1) + '</span>')).join('') +
-    '<div class="nav-label">FIELDWORK</div>' + item('notebook', icon('book')) + item('final', icon('flag'));
+  const item = (id, symbol, label, active = id === page) => navigate(icon(symbol) + label, id, active ? 'aria-current="page"' : '');
+  $('#nav').innerHTML = item('home', 'home', 'Missions', page === 'home' || /^m[1-6]$/.test(page)) +
+    item('lab', 'line', 'Timeline') + item('notebook', 'book', 'Notebook') + item('final', 'flag', 'Final');
+  const route = $('.mission-route');
+  if (route) route.innerHTML = missionRoute();
+}
+function missionRoute() {
+  return missions.map(([title, , symbol], i) => {
+    const id = 'm' + (i + 1);
+    const number = i + 1;
+    return navigate(icon(state.complete[id] ? 'check' : symbol) + '<span>' + number + '</span>', id,
+      'class="theme-' + number + '" aria-label="Mission ' + number + ': ' + title + (state.complete[id] ? ' (complete)' : '') + '"' +
+      (page === id ? ' aria-current="page"' : ''));
+  }).join('');
 }
 function home() {
   const count = completed();
   const next = missions.findIndex((_, i) => !state.complete['m' + (i + 1)]);
-  return '<section class="hero"><div class="hero-copy"><div class="eyebrow">Year 5 · Travelling through time</div><h1>The Mdina<br><em>Time Machine</em></h1><p>How can mathematics help us understand the history of Mdina?</p><div class="actions">' +
+  return '<section class="hero"><div class="hero-copy"><div class="eyebrow">' + icon('spark') + ' A maths adventure for Year 5</div><h1>The Mdina<br><em>Time Machine</em></h1><p>The timeline is scrambled! Travel through Mdina’s past and use maths to put it right.</p><div class="actions">' +
     (count ? navigate(icon('play') + ' Continue investigation', next < 0 ? 'final' : 'm' + (next + 1), 'class="primary"') : button(icon('play') + ' Start investigation', 'intro', 'class="primary"')) +
     navigate(icon('line') + ' Explore timeline', 'lab', 'class="secondary"') +
-    '</div></div><span class="fiction">Fictional time laboratory</span></section>' +
-    '<div class="progress"><strong>' + icon('clock') + ' Machine repair progress</strong><progress aria-label="Machine repair progress" max="6" value="' + count + '"></progress><span>' + objectives(count) + '</span></div>' +
-    '<section><div class="section-title"><div><h2>Repair Missions</h2><p>Restore the timeline one investigation at a time.</p></div></div><div class="cards">' +
-    missions.map(([title, copy, symbol, skill], i) => navigate('<span class="tile-head"><span class="tile-icon">' + icon(symbol) + '</span><span>' + (state.complete['m' + (i + 1)] ? '✓ COMPLETE' : 'MISSION 0' + (i + 1)) + '</span></span><strong>' + title + '</strong><small>' + copy + '</small>', 'm' + (i + 1), 'class="mission-card" title="' + skill + '"')).join('') +
+    '</div></div><div class="hero-picture"><img src="assets/adventure.webp" alt="Two young investigators stand beside a glowing time portal outside a storybook Mdina." fetchpriority="high"><span class="fiction">Storybook illustration</span></div></section>' +
+    '<div class="progress"><span class="progress-icon">' + icon('clock') + '</span><div><strong>Repair the time machine</strong><span>' + objectives(count) + '</span></div>' +
+    '<progress aria-label="Machine repair progress" max="6" value="' + count + '"></progress><span class="progress-count" aria-hidden="true">' + count + ' / 6</span></div>' +
+    '<section aria-labelledby="mission-heading"><div class="section-title"><span aria-hidden="true">' + icon('spark') + '</span><h2 id="mission-heading">Choose your mission</h2><span aria-hidden="true">' + icon('spark') + '</span></div><div class="cards">' +
+    missions.map(([title, copy, symbol, skill], i) => navigate(
+      '<span class="tile-illustration">' + scene('mission', i) + '<span class="mission-tag">' +
+      (state.complete['m' + (i + 1)] ? '✓ Complete' : 'Mission ' + (i + 1)) + '</span></span>' +
+      '<span class="tile-copy"><small>' + skill + '</small><strong>' + title + '</strong><span class="tile-description">' + copy + '</span></span><span class="tile-arrow">' + icon('arrow') + '</span>',
+      'm' + (i + 1), 'class="mission-card theme-' + (i + 1) + '"')).join('') +
     '</div></section>';
 }
 function render(focus = false) {
@@ -71,7 +105,8 @@ function render(focus = false) {
   nav();
   const screens = {home, lab: laboratory, notebook, final: finale, teacher};
   const renderPage = screens[page] || [ordering, physical, calculator, museum, scaling, missing][Number(page.slice(1)) - 1];
-  main.innerHTML = '<div class="crumb"><span>DISCOVERING MDINA &nbsp;/&nbsp; ' + titles[page].toUpperCase() + '</span><span class="status-pill">' + (storage ? 'PROGRESS SAVED ON THIS DEVICE' : 'SESSION ONLY · EXPORT YOUR WORK') + '</span></div>' + renderPage();
+  main.dataset.screen = page;
+  main.innerHTML = (storage ? '' : '<p class="storage-notice">Progress lasts for this session. Export your work to keep it.</p>') + renderPage();
   if (focus) { window.scrollTo(0, 0); main.focus({preventScroll:true}); }
 }
 function go(target) {
@@ -87,7 +122,7 @@ function openDialog(html) {
 }
 function portal(index) {
   const event = events[index];
-  openDialog('<div class="eyebrow">' + event.date + '</div><h2 id="dialog-title">' + event.title + '</h2><p lang="mt">' + event.mt + '</p><p class="muted" style="margin-top:.65rem">Compare historical evidence with what survives in Mdina today. What could a photograph of the site tell you? What would you still need to find out?</p><div class="actions">' + source(event.source) + button('Isma’ bil-Malti', 'speak', 'data-event="' + index + '"') + button('Record discovery', 'discovery', 'data-event="' + index + '"') + '</div>' + feedback('audio-status'));
+  openDialog('<figure class="portal-picture">' + scene('history', index) + '<figcaption>Storybook illustration</figcaption></figure><div class="eyebrow">' + event.date + '</div><h2 id="dialog-title">' + event.title + '</h2><p lang="mt">' + event.mt + '</p><p class="muted" style="margin-top:.65rem">Compare historical evidence with what survives in Mdina today. What could a photograph of the site tell you? What would you still need to find out?</p><div class="actions">' + source(event.source) + button('Isma’ bil-Malti', 'speak', 'data-event="' + index + '"') + button('Record discovery', 'discovery', 'data-event="' + index + '"') + '</div>' + feedback('audio-status'));
 }
 function intro() {
   introPaused = false;
@@ -124,7 +159,7 @@ function timeline({start = 1500, end = 2000, markers = [], step = 100, segment, 
     const item = typeof value === 'number' ? { year: value, pos: position(value) } : value;
     return '<span class="tick" style="--position:' + item.pos + '%">' + item.year + '</span>';
   }).join('');
-  const interval = segment ? '<span class="interval" aria-hidden="true" style="left:' + position(segment[0]) + '%;width:' + (position(segment[1]) - position(segment[0])) + '%"></span>' : '';
+  const interval = segment ? '<span class="interval" aria-hidden="true" style="left:' + position(segment[0]) + '%;width:' + (position(segment[1]) - position(segment[0])) + '%"><span class="interval-traveller">' + icon('clock') + '</span></span>' : '';
   const markerMarkup = markers.filter(item => item.year >= start && item.year <= end).map((item, index) => {
     const attributes = item.event === undefined ? '' : ' data-action="portal" data-event="' + item.event + '"';
     const dragAttrs = item.drag ? ' data-drag="' + item.drag + '" aria-label="' + esc(item.label) + '. Current position ' + item.year + '. Use arrow keys or the year input."' : '';
@@ -141,10 +176,10 @@ const form = (id, contents, label = 'Check my work') => '<form data-form="' + id
 function labMarkers() { return [...dated(), ...state.extras.map(year => ({year,label:year + ' · hypothesis'}))]; }
 function laboratory() {
   const years = lab.span === 500 ? 100 : lab.span === 250 ? 50 : 25;
-  return heading('Investigation tools', 'Timeline Laboratory', 'Explore Mdina’s history, then investigate the distances between dates.') +
+  return heading('Investigation tools', 'Timeline Laboratory', 'Explore Mdina’s history, then investigate the distances between dates.', scene('history', 6)) +
     panel('<div class="actions">' + button('Historical overview', 'lab-mode', 'data-value="overview" aria-pressed="' + (lab.mode === 'overview') + '"') +
     button('Mathematical laboratory', 'lab-mode', 'data-value="math" aria-pressed="' + (lab.mode === 'math') + '"') + '</div>' +
-    (lab.mode === 'overview' ? '<div class="bands">' + events.map((e, i) => button(e.date + '<br><strong>' + e.title + '</strong>', 'portal', 'data-event="' + i + '" class="' + (e.year ? '' : 'period') + '"')).join('') + '</div><p class="muted">Earlier → later. Shaded bands indicate periods or the present. The overview shows sequence.</p>' :
+    (lab.mode === 'overview' ? '<div class="bands">' + events.map((e, i) => button(scene('history', i) + '<span class="band-copy"><small>' + e.date + '</small><strong>' + e.title + '</strong></span>', 'portal', 'data-event="' + i + '" class="' + (e.year ? '' : 'period') + '"')).join('') + '</div><p class="muted">Earlier → later. Shaded cards indicate periods or the present. The overview shows sequence.</p>' :
     '<div class="actions">' + button('← Earlier', 'pan', 'data-value="-1" ' + (lab.start <= 1500 ? 'disabled' : '')) + button('Later →', 'pan', 'data-value="1" ' + (lab.start + lab.span >= 2000 ? 'disabled' : '')) +
     button('Zoom in', 'zoom', 'data-value="0.5" ' + (lab.span <= 125 ? 'disabled' : '')) + button('Zoom out', 'zoom', 'data-value="2" ' + (lab.span >= 500 ? 'disabled' : '')) +
     '<label>Scale <select data-lab-scale aria-label="Scale">' + [5,10,20].map(s => '<option value="' + s + '" ' + (lab.scale === s ? 'selected' : '') + '>1 cm = ' + s + ' years</option>').join('') + '</select></label></div>' +
@@ -153,8 +188,12 @@ function laboratory() {
     (lab.mode === 'math' ? panel('<h2>Measure an interval</h2>' + form('measure', '<div class="fields">' + yearInput('earlier','Earlier year',1500,2000,1530) + yearInput('later','Later year',1500,2000,1693) + '</div>', 'Measure interval') + '<div id="measurement"></div><h2 style="margin-top:1rem">Insert a hypothetical year</h2>' + form('insert', yearInput('year','Year',1500,2000), 'Add year') + (state.extras.length ? '<div class="actions">' + button('Clear hypothetical years', 'clear-extras') + '</div>' : '') + note('lab', 'What did your timeline show?')) : '');
 }
 function mission(index, content) {
-  return heading('Repair mission 0' + index, missions[index - 1][0], missions[index - 1][1]) + content +
-    '<div class="actions no-print">' + navigate('← Mission control', 'home') + navigate(index === 6 ? 'Final assessment →' : 'Next mission →', index === 6 ? 'final' : 'm' + (index + 1)) + '</div>';
+  const [title, description] = missions[index - 1];
+  return '<div class="mission-page theme-' + index + '"><nav class="mission-route no-print" aria-label="Repair missions">' + missionRoute() + '</nav>' +
+    heading('Mission ' + index + ' of 6', title, description, scene('mission', index - 1)) +
+    clueCard(index - 1, index === 6 ? 'Mystery envelope' : 'Investigator’s clue', clueText[index - 1]) + content +
+    '<div class="actions mission-next no-print">' + navigate('← All missions', 'home') +
+    navigate(index === 6 ? 'Final challenge →' : 'Next mission →', index === 6 ? 'final' : 'm' + (index + 1), 'class="primary"') + '</div></div>';
 }
 function ordering() {
   if (!state.order) {
@@ -166,29 +205,38 @@ function ordering() {
     if (state.order.every((value, i) => value === i)) state.order.reverse();
     persist();
   }
-  return mission(1, panel('<h2>Arrange the evidence</h2><p>Drag a grip or use the arrow buttons to put the cards in order, earliest first. Select a card to read its history.</p><ol class="sort-list">' +
-    state.order.map((id, i) => '<li class="sort-row" data-sort="' + id + '">' +
-      button('<span class="date">' + events[id].date + '</span> ' + events[id].title, 'portal', 'data-event="' + id + '"') +
-      '<span class="drag-handle" aria-hidden="true">⠿</span>' +
+  return mission(1, panel('<h2>Arrange the evidence</h2><p>Drag a grip or use the arrows to put the cards in order, earliest first. Flip a card to read its history.</p><ol class="sort-list">' +
+    state.order.map((id, i) => '<li class="sort-row" data-sort="' + id + '"><div class="sort-face">' +
+      button(scene('history', id) + '<span class="sort-heading"><span class="date">' + events[id].date + '</span><strong>' + events[id].title + '</strong></span>' + icon('flip'), 'flip-card', 'class="event-flip" aria-expanded="false" aria-controls="event-back-' + id + '"') +
+      '<span class="drag-handle" aria-hidden="true">⠿</span><div class="order-controls">' +
       button('↑', 'reorder', 'data-event="' + id + '" data-value="-1" aria-label="Move ' + events[id].title + ' earlier" ' + (i === 0 ? 'disabled' : '')) +
-      button('↓', 'reorder', 'data-event="' + id + '" data-value="1" aria-label="Move ' + events[id].title + ' later" ' + (i === events.length - 1 ? 'disabled' : '')) + '</li>').join('') +
+      button('↓', 'reorder', 'data-event="' + id + '" data-value="1" aria-label="Move ' + events[id].title + ' later" ' + (i === events.length - 1 ? 'disabled' : '')) +
+      '</div></div><div class="card-back" id="event-back-' + id + '" hidden><p lang="mt">' + events[id].mt + '</p>' +
+      button('Explore this event', 'portal', 'data-event="' + id + '"') + '</div></li>').join('') +
     '</ol>' + hints('<p>Compare the thousands, then the hundreds, tens and units. How do you know which of 1530 and 1693 comes first?</p><table><tr><th>Thousands</th><th>Hundreds</th><th>Tens</th><th>Units</th></tr><tr><td>1</td><td>5</td><td>3</td><td>0</td></tr><tr><td>1</td><td>6</td><td>9</td><td>3</td></tr></table>') +
     form('m1', note('m1', 'Which comes first? Which is most recent? Explain your ordering strategy and how a period differs from a year.'))));
 }
 const years = [1530, 1693, 1973];
+function stringTimeline(revealed = false) {
+  const pegs = revealed ? years.map((year, i) => '<span class="peg-card" style="--at:' + ((year - 1500) / 5) + '%;--delay:' + (i * 110) + 'ms">' +
+    scene('history', events.findIndex(event => event.year === year)) + '<strong>' + year + '</strong></span>').join('') : '';
+  return '<div class="string-model" aria-hidden="true"><div class="string-line">' + pegs + '</div><div class="string-ends"><strong>1500</strong><strong>2000</strong></div></div>';
+}
 function physical() {
   const values = state.answers.m2 || {};
   return mission(2, panel('<h2>Make a 500-year timeline</h2><p>Gather one metre of string, pegs, a ruler or measuring tape, printed event cards, paper and pencils.</p><ol><li>Stretch the string. Label one end 1500 and the other 2000.</li><li>Predict where to place each card. Record your predictions before measuring.</li><li>Each centimetre represents 5 years. Find the distance from 1500, measure and peg the cards on the string.</li></ol><div class="actions">' + navigate('Printable event cards', 'teacher', 'data-resource="cards"') + '</div>' +
     hints('<p>Subtract 1500 from the year. Divide the number of years by 5 to find the distance in centimetres.</p>') +
     form('m2', note('m2-predictions', 'Where do you predict the three cards will go?') + '<div class="fields">' +
-    years.map(year => input('y' + year, year + ' · measured distance (cm)', values['y' + year], 'number', 'min="0" max="100" step="any"')).join('') + '</div>', 'Compare my measurements') + '<div id="physical-model"></div>' + note('m2', 'What did your measurements show? Explain any changes you made.')));
+    years.map(year => input('y' + year, year + ' · measured distance (cm)', values['y' + year], 'number', 'min="0" max="100" step="any"')).join('') + '</div>', 'Compare my measurements') + '<div id="physical-model">' + stringTimeline() + '</div>' + note('m2', 'What did your measurements show? Explain any changes you made.')));
 }
 const intervals = [[1530,1693],[1693,1973],[1530,1973]];
 function calculator() {
   return mission(3, intervals.map(([start,end], i) => {
     const values = state.answers['calc' + i] || {};
     const hundreds = Math.floor(start / 100) * 100 + 100;
-    return panel('<h2>' + start + ' → ' + end + '</h2>' +
+    const snapshot = year => '<span class="date-snapshot">' + scene('history', events.findIndex(event => event.year === year)) + '<strong>' + year + '</strong></span>';
+    return panel('<div class="date-trip" role="group" aria-label="Travel from ' + start + ' to ' + end + '">' + snapshot(start) +
+      '<span class="trip-arrow">' + icon('arrow') + '</span>' + snapshot(end) + '</div><h2>How many years passed?</h2>' +
       hints('<p>Number-line jumps. Start at ' + start + ' and jump to ' + hundreds + ', then to ' + end + '.</p><p>Partition each year into thousands, hundreds, tens and units. For column subtraction, line up the digits and exchange where needed.</p>') +
       form('calc' + i, '<div class="fields">' + input('working', 'Subtraction or equivalent addition', values.working, 'text', 'placeholder="later − earlier"') +
       yearInput('answer', 'Elapsed years', 0, 500, values.answer) + '</div>') + '<div id="calc-line-' + i + '"></div>');
@@ -215,8 +263,8 @@ function museum() {
     return {year:initial,label:year};
   });
   const corrected = c.years.map(year => year === c.target ? {year:Number(values.position ?? c.initial),label:year,drag:'position'} : {year,label:year});
-  return mission(4, panel('<h2>' + c.title + '</h2><p>' + c.copy + '</p><div class="actions">' + museumCases.map((item, i) => button(item.title, 'museum-case', 'data-value="' + i + '" aria-pressed="' + (i === museumCase) + '"')).join('') + '</div><div class="split" style="margin-top:1rem"><div><h3>Timeline A · Museum display</h3>' +
-    timeline({markers:mispositioned,oddTicks:c.odd,label:'Misleading museum timeline'}) + '</div><div><h3>Timeline B · Equal years per division</h3>' +
+  return mission(4, panel('<h2>' + c.title + '</h2><p>' + c.copy + '</p><div class="actions">' + museumCases.map((item, i) => button(item.title, 'museum-case', 'data-value="' + i + '" aria-pressed="' + (i === museumCase) + '"')).join('') + '</div><div class="split exhibit-split"><div class="exhibit"><h3>Timeline A · Museum display</h3>' +
+    timeline({markers:mispositioned,oddTicks:c.odd,label:'Misleading museum timeline'}) + '</div><div class="exhibit"><h3>Timeline B · Equal years per division</h3>' +
     timeline({markers:c.years.map(year => ({year,label:year})),label:'Proportional timeline'}) + '</div></div><h3>Repair bench</h3><p>Drag the ' + c.target + ' label to its actual year. You can also use its arrow keys or type the position.</p>' +
     timeline({markers:corrected,label:'Museum repair bench'}) +
     form(id, '<div class="fields">' + select('choice','Which display measures time accurately?',[['a','Timeline A'],['b','Timeline B']],values.choice) +
@@ -233,7 +281,8 @@ function scaling() {
     note('m5', 'How do the three lengths compare? Which scale shows small differences most clearly? Explain what happens to the number of elapsed years.'))));
 }
 function scaleDisplay() {
-  return timeline({markers:dated(),width:100*5/missionScale,label:'Scale comparison model'}) + '<p><strong>500 years at this scale measures <span id="scale-length">' + 500/missionScale + '</span> cm.</strong> The dates stay in the same order.</p>';
+  return '<div class="board-model" aria-hidden="true"><div class="board-outline">50 cm board</div><div class="board-strip" style="--size:' + 100*5/missionScale + '%">500 years</div></div>' +
+    timeline({markers:dated(),width:100*5/missionScale,label:'Scale comparison model'}) + '<p><strong>500 years at this scale measures <span id="scale-length">' + 500/missionScale + '</span> cm.</strong> The dates stay in the same order.</p>';
 }
 const mysteryYears = [1800, 1850, 1833];
 function missing() {
@@ -250,10 +299,11 @@ function missing() {
 }
 function finale() {
   const values = state.answers.final || {};
-  return heading('Individual assessment', 'The Mdina Museum Needs Your Help', 'Design a display that a visitor can read accurately.') +
-    panel('<h2>A new exhibition brief</h2><p>The board is 40 cm wide. It must cover 1600–2000. Put the 1693 earthquake and the 1973 museum opening on it. Use 1750 as a clearly labelled hypothetical checkpoint.</p><p><strong>Museum claim:</strong> “1750 sits halfway between 1693 and 1973 because the three labels are equally spaced.”</p><p><strong>Unfinished calculation:</strong> 1973 − 1750 = ___ years.</p><div class="split"><div><h3>Draft A · Evenly spaced cards</h3>' +
+  return heading('Final challenge', 'The Mdina Museum Needs Your Help', 'Design a display that a visitor can read accurately.', scene('history', 7)) +
+    clueCard(6, 'The curator’s note', 'Compare both gaps in years before you decide whether the middle marker belongs halfway along. Use the same scale for both gaps.') +
+    panel('<h2>A new exhibition brief</h2><p>The board is 40 cm wide. It must cover 1600–2000. Put the 1693 earthquake and the 1973 museum opening on it. Use 1750 as a clearly labelled hypothetical checkpoint.</p><p><strong>Museum claim:</strong> “1750 sits halfway between 1693 and 1973 because the three labels are equally spaced.”</p><p><strong>Unfinished calculation:</strong> 1973 − 1750 = ___ years.</p><div class="split exhibit-split"><div class="exhibit"><h3>Draft A · Evenly spaced cards</h3>' +
     timeline({start:1600,markers:[{year:1680,label:1693},{year:1800,label:1750},{year:1920,label:1973}],label:'Evenly spaced draft'}) +
-    '</div><div><h3>Draft B · Check the position</h3>' +
+    '</div><div class="exhibit"><h3>Draft B · Check the position</h3>' +
     timeline({start:1600,markers:[{year:1693,label:1693},{year:Number(values.position ?? 1833),label:1750,drag:'position'},{year:1973,label:1973}],label:'Repair the draft'}) + '</div></div>' +
     form('final','<div class="fields">' + select('scale','Scale to fit exactly',[[5,'1 cm = 5 years'],[10,'1 cm = 10 years'],[20,'1 cm = 20 years']],values.scale) +
     yearInput('first','Years from 1693 to 1750',0,400,values.first) + yearInput('second','Years from 1750 to 1973',0,400,values.second) +
@@ -274,7 +324,7 @@ function notebookContent() {
     '<h3>Corrections and evidence</h3>' + (evidence ? '<ul>' + evidence + '</ul>' : '<p>Your result feedback will appear here.</p>');
 }
 function notebook() {
-  return heading('Your evidence', 'Time Investigator Notebook', 'Review your evidence and reflect on how your thinking changed.') +
+  return heading('Your evidence', 'Time Investigator Notebook', 'Review your evidence and reflect on how your thinking changed.', scene('mission', 0)) +
     panel('<div class="actions no-print">' + button('Print notebook', 'print') + button('Download notebook', 'export-notes') + button('Download timeline diagram', 'export-line') + '</div>' + notebookContent() +
     '<h3>Timeline diagram · 1500–2000</h3>' + timeline({markers:labMarkers()}) + '<h3>Reflection</h3>' + reflections.map((q,i) => note('reflection-' + i,q)).join('') +
     select('self','How independently could you explain your timeline?', [['with-help','I can explain it with help'],['some','I can explain some of it'],['independent','I can explain it independently']], state.notes.self).replace('<select required name="self">','<select data-note="self">'));
@@ -288,7 +338,8 @@ function teacher() {
 }
 const resources = {
   guide: () => '<p><strong>Inquiry:</strong> How can mathematics help us understand the history of Mdina?</p><p>Ask pupils to think first, discuss in pairs, test their thinking on a line and revise their explanation using evidence. Use the final assessment individually.</p><div class="table-wrap"><table><thead><tr><th>Minutes</th><th>Activity</th><th>Evidence to listen for</th></tr></thead><tbody><tr><td>0–5</td><td>Introduction and historical ordering</td><td>Compare place values and distinguish a period from a year.</td></tr><tr><td>5–12</td><td>Model a number line using the laboratory</td><td>Same visual distance represents the same number of years.</td></tr><tr><td>12–22</td><td>Build the physical timeline</td><td>Explain how centimetres were measured from 1500.</td></tr><tr><td>22–30</td><td>Calculate intervals in the time calculator</td><td>Justify subtraction or jumps with an equation.</td></tr><tr><td>30–38</td><td>Investigate the museum’s error</td><td>Compare numerical gaps with visual spacing.</td></tr><tr><td>38–45</td><td>Individual assessment and reflection</td><td>Transfer consistent scale to a 40 cm board.</td></tr></tbody></table></div><p><strong>Physical activity:</strong> Give each group a metre of string, ruler or tape, pegs, printed dated cards, paper and pencils. Label the ends 1500 and 2000. Ask pupils to predict, calculate, measure, peg and compare. Invite groups to explain how rounding to the nearest centimetre changes their measurements.</p><p><strong>Extensions:</strong> Historical portals, alternative museum cases, scale changes and hypothetical dates. In settings, pupils can choose Guided support through the Supported option, Independent practice or Extended challenges.</p><p><strong>Curriculum mapping from the brief:</strong> 6.1.1 reading and ordering whole numbers (M1), 6.1.2 positioning numbers on a number line (M2, M6), 6.1.3 place value (M1, M3), 6.1.4 comparing numbers (M1, M3, M4), and S5.1.4 historical development through Mdina. Official wording awaits source access.</p>',
-  cards: () => events.map(e => '<article class="print-card"><h3>' + e.date + ' · ' + e.title + '</h3><p lang="mt">' + e.mt + '</p><p>' + source(e.source) + '</p></article>').join(''),
+  cards: () => events.map((e, i) => '<article class="print-card"><figure><img src="assets/history-' + (i + 1) + '.webp" alt=""><figcaption>Illustration</figcaption></figure><div><h3>' +
+    e.date + ' · ' + e.title + '</h3><p lang="mt">' + e.mt + '</p><p>' + source(e.source) + '</p></div></article>').join(''),
   worksheets: () => '<ol><li>Put the printed cards in historical order. Explain how you used place value to compare 1530 and 1693.</li><li>On a metre of string labelled 1500–2000, predict and measure the distance of each dated card. Show your calculation.</li><li>Find the years between 1530 and 1693, 1693 and 1973, and 1530 and 1973. Which of the first two gaps is longer and by how many years?</li><li>Draw a display with equal visual gaps and then one with proportional gaps. Which reflects time accurately and why?</li><li>Find the lengths you would need to display 500 years at 5, 10 and 20 years per centimetre. Which fits 50 cm exactly?</li><li>Position the hypothetical year 1800 between 1693 and 1973. Calculate both gaps and explain which endpoint is closer.</li></ol><h3>Individual transfer assessment</h3><p>A 40 cm display covers 1600–2000. Mark 1693, a hypothetical 1750 and 1973. Correct the claim that 1750 is halfway between 1693 and 1973. Find both gaps, choose the scale, measure from 1600 and explain how to catch spacing errors.</p><p>Working and evidence</p><p>____________________________________________________________</p><p>____________________________________________________________</p><p>____________________________________________________________</p>',
   answers: () => '<ol><li>Roman period → medieval period → 1530 → 1693 → eighteenth century → 1973 → present. For dated events, compare digits from the highest place value. A period spans years.</li><li>(1530 − 1500) ÷ 5 = 6 cm. (1693 − 1500) ÷ 5 = 38.6 cm (about 39 cm). (1973 − 1500) ÷ 5 = 94.6 cm (about 95 cm).</li><li>1693 − 1530 = 163; 1973 − 1693 = 280; 1973 − 1530 = 443. The second gap is 280 − 163 = 117 years longer.</li><li>B is proportional. First case: align 1693 to 38.6% of the 1500–2000 number line. Second: slide 1973 to 94.6%. Third: 1700 should be 40% along; 200 and 300 years require different lengths.</li><li>500 ÷ 5 = 100 cm, 500 ÷ 10 = 50 cm, 500 ÷ 20 = 25 cm. The 10-year scale fits exactly. Five years per centimetre gives the largest representation; elapsed years stay constant.</li><li>1800 gives 107 and 173 years, closer to 1693. 1850 gives 157 and 123, closer to 1973. 1833 gives 140 and 140, equidistant. Hypothetical years need historical evidence before they can be assigned events.</li></ol><h3>Final assessment</h3><p>57 and 223 years. The actual midpoint is 1833. Use 1 cm = 10 years, since 400 ÷ 10 = 40 cm. Positions from 1600 are 9.3 cm, 15 cm and 37.3 cm. Check that the same number of years always takes the same space. Accept alternative evidence-based explanations.</p>',
   rubric: () => {
@@ -303,13 +354,17 @@ const resources = {
     ];
     return '<p>Judge each criterion independently. Use written working, talk, peg placement and revisions as evidence. The app checks objective answers; the teacher judges the explanations.</p><div class="table-wrap"><table><thead><tr>' + ['Criterion','Emerging','Developing','Achieved','Extending'].map(t => '<th>' + t + '</th>').join('') + '</tr></thead><tbody>' + descriptors.map(row => '<tr>' + row.map((cell,i) => i ? '<td>' + cell + '</td>' : '<th scope="row">' + cell + '</th>').join('') + '</tr>').join('') + '</tbody></table></div>';
   },
-  sources: () => '<p>Reference links require Internet access. The Cloud network policy blocked retrieval during preparation. Dates and curriculum codes follow the supplied brief and await independent review.</p><ul>' + Object.keys(sources).map(key => '<li>' + source(key) + '</li>').join('') + '</ul><h3>Asset register</h3><p><code>assets/time-machine.webp</code> · generated fictional laboratory illustration for this project. The app includes no third-party photographs, maps, fonts, video or scripts. The interface icons and mathematical diagrams were drawn for the application.</p>'
+  sources: () => '<p>Reference links require Internet access. Dates and curriculum codes follow the supplied brief and await independent review.</p><ul>' + Object.keys(sources).map(key => '<li>' + source(key) + '</li>').join('') + '</ul><h3>Asset register</h3><p>The storybook scenes are original generated illustrations for this project. The historical cards use artistic interpretations and link to written sources. Local copies of DM Sans and Bricolage Grotesque are provided under the SIL Open Font License.</p>'
 };
 function showFeedback(id, message, ok) {
   const target = $('#fb-' + id);
   if (!target) return;
   target.textContent = message;
   target.classList.toggle('ok', ok);
+  if (!state.settings.reduce && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    target.getAnimations().forEach(animation => animation.cancel());
+    target.animate([{transform:'translateY(5px)',opacity:.55},{transform:'translateY(0)',opacity:1}], {duration:260,easing:'ease-out'});
+  }
 }
 function recordAttempt(id, ok, message) {
   const prior = state.attempts.at(-1);
@@ -364,7 +419,7 @@ function formResult(id, data) {
     const detail = years.map((y,i) => y + ': ' + (y-1500) + ' ÷ 5 = ' + positions[i] + ' cm (you entered ' + data['y'+y] + ' cm)').join(' · ');
     const ready = correct && hasNote('m2-predictions');
     report(id, ready, (correct ? 'Your positions match the model to the nearest centimetre. ' : 'Compare your pegs with the model. ') + detail + (hasNote('m2-predictions') ? '' : ' Record your predictions.'), id);
-    $('#physical-model').innerHTML = timeline({markers:dated()});
+    $('#physical-model').innerHTML = stringTimeline(true);
   } else if (id.startsWith('calc')) {
     const i = Number(id.slice(4));
     const [start,end] = intervals[i];
@@ -491,6 +546,15 @@ document.addEventListener('click', event => {
       break;
     case 'speak': speak(index); break;
     case 'portal': portal(+index); break;
+    case 'flip-card': {
+      const reverse = document.getElementById(control.getAttribute('aria-controls'));
+      const opened = reverse.hidden;
+      reverse.hidden = !opened;
+      control.setAttribute('aria-expanded', String(opened));
+      const label = $('.clue-label span', control);
+      if (label) label.textContent = opened ? 'Hide clue' : 'Flip to reveal a clue';
+      break;
+    }
     case 'discovery':
       state.notes['discovery-' + index] = events[+index].date + ' · ' + events[+index].title + ' · ' + events[+index].mt;
       persist();
@@ -513,6 +577,7 @@ document.addEventListener('click', event => {
       const width = 100 * 5 / missionScale;
       rail.style.setProperty('--width', width+'%');
       rail.style.minWidth = width*5+'px';
+      $('.board-strip').style.setProperty('--size', width+'%');
       $('#scale-length').textContent = 500/missionScale;
       main.querySelectorAll('[data-action="scale"]').forEach(item => item.setAttribute('aria-pressed',String(item === control)));
       break;

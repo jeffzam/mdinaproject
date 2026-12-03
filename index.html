@@ -1,19 +1,36 @@
 <!doctype html>
 <html lang="en-GB">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Mdina Time Machine</title>
-<link rel="stylesheet" href="style.css"><script defer src="data.js"></script><script defer src="app.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e6f4f3">
+  <meta name="description" content="Travel through Mdina’s history in a maths adventure for Year 5.">
+  <title>The Mdina Time Machine</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="data.js"></script>
+  <script defer src="app.js"></script>
 </head>
 <body>
-<a class="skip" href="#content">Skip to content</a>
-<header class="top">
-  <button class="brand" data-page="home"><span class="seal" data-icon="clock"></span><span>THE MDINA<span class="brand-bottom">TIME MACHINE</span></span></button>
-  <div class="top-tools"><button data-page="teacher" data-icon="teacher">Teacher mode</button><button data-action="fullscreen" data-icon="expand" aria-label="Toggle fullscreen"></button><button data-action="settings" data-icon="settings" aria-label="Accessibility settings"></button></div>
-</header>
-<div class="layout">
-<aside class="sidebar"><nav aria-label="Laboratory navigation" id="nav"></nav><div class="side-footer"><span>DISCOVERING MDINA</span><em lang="mt">Niskopru l-Imdina</em></div></aside>
-<main id="content" tabindex="-1"></main>
-</div>
-<dialog id="dialog" aria-labelledby="dialog-title"><div id="dialog-body"></div><form method="dialog"><button class="close" aria-label="Close dialog">×</button></form></dialog>
-</body></html>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="top">
+    <div class="top-inner">
+      <button class="brand" data-page="home">
+        <span class="seal" data-icon="clock"></span>
+        <span>Mdina<span class="brand-bottom">Time Machine</span></span>
+      </button>
+      <nav aria-label="Main navigation" id="nav"></nav>
+      <div class="top-tools">
+        <button data-page="teacher" data-icon="teacher" aria-label="Teacher mode"><span>Teacher mode</span></button>
+        <button data-action="fullscreen" data-icon="expand" aria-label="Toggle fullscreen"></button>
+        <button data-action="settings" data-icon="settings" aria-label="Accessibility settings"></button>
+      </div>
+    </div>
+  </header>
+  <main id="content" tabindex="-1"></main>
+  <footer class="footer"><strong>Discovering Mdina</strong><span lang="mt">Niskopru l-Imdina</span></footer>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <div id="dialog-body"></div>
+    <form method="dialog"><button class="close" aria-label="Close dialog">×</button></form>
+  </dialog>
+</body>
+</html>
