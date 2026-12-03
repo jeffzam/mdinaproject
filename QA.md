@@ -6,7 +6,9 @@ The smoke test checks illustrated clues and event-card reveals, reduced motion, 
 
 ## Historical and curriculum review
 
-The project uses the seven periods and dated events specified in the brief, without assigning single years to Roman or medieval Mdina. The 1750, 1800, 1833 and 1850 examples are labelled as hypothetical where used as exercises. The government curriculum PDFs, UNESCO, Heritage Malta, Mdina Local Council and Wikimedia Commons were blocked by the Cloud HTTP proxy. Historical claims and precise curriculum wording therefore await independent source review. The in-app source register records the requested URLs.
+The project uses the seven periods and dated events specified in the brief. Roman and medieval Mdina appear as periods. The 1750, 1800, 1833 and 1850 examples are labelled as hypothetical where used as exercises. Independent review of the historical claims is pending.
+
+The curriculum mapping was checked against the five supplied Year 5 PDFs. Mission panels and the teacher overview link to the relevant PDF pages and describe the part of each outcome practised. Maltese reading, Social Studies, Science and English use the listed optional classroom follow-ups.
 
 The bundled storybook illustrations depict a fictional time-travel adventure and artistic interpretations of Mdina’s history. The source register links to written references separately. A Maltese-speaking educator's language and age-appropriateness review is pending.
 

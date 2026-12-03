@@ -44,7 +44,10 @@ let introPaused = false;
 let chartId = 0;
 const button = (label, action, attrs = '') => '<button data-action="' + action + '" ' + attrs + '>' + label + '</button>';
 const navigate = (label, target, attrs = '') => '<button data-page="' + target + '" ' + attrs + '>' + label + '</button>';
-const source = key => '<a target="_blank" rel="noopener" href="' + sources[key][1] + '">' + sources[key][0] + '</a>';
+function source(key, { label = sources[key][0], pdfPage } = {}) {
+  const href = sources[key][1] + (pdfPage ? '#page=' + pdfPage : '');
+  return '<a target="_blank" rel="noopener" href="' + esc(href) + '">' + esc(label) + '</a>';
+}
 const note = (key, label) => '<label class="field">' + label + '<textarea data-note="' + key + '">' + esc(state.notes[key]) + '</textarea><span class="print-only note-print">' + esc(state.notes[key]) + '</span></label>';
 const scene = (group, index, extra = '') => '<span aria-hidden="true" class="scene ' + group + '-scene ' + group + '-' + index + ' ' + extra + '"></span>';
 const heading = (section, title, copy, art = '') => '<header class="page-head' + (art ? ' illustrated-head' : '') + '"><div class="head-copy"><div class="eyebrow">' + section + '</div><h1>' + title + '</h1><p>' + copy + '</p></div>' + art + '</header>';
@@ -187,10 +190,26 @@ function laboratory() {
     '<p class="muted">Viewing ' + lab.start + '–' + (lab.start+lab.span) + '. Screen lengths are models. Use the centimetre values to measure on paper.</p>')) +
     (lab.mode === 'math' ? panel('<h2>Measure an interval</h2>' + form('measure', '<div class="fields">' + yearInput('earlier','Earlier year',1500,2000,1530) + yearInput('later','Later year',1500,2000,1693) + '</div>', 'Measure interval') + '<div id="measurement"></div><h2 style="margin-top:1rem">Insert a hypothetical year</h2>' + form('insert', yearInput('year','Year',1500,2000), 'Add year') + (state.extras.length ? '<div class="actions">' + button('Clear hypothetical years', 'clear-extras') + '</div>' : '') + note('lab', 'What did your timeline show?')) : '');
 }
+function outcomeList(keys) {
+  return '<ul class="outcome-list">' + keys.map(key => {
+    const outcome = learningOutcomes[key];
+    const label = outcome.subject + ' ' + outcome.code;
+    return '<li>' + source(outcome.source, { label, pdfPage: outcome.page }) + ' · ' + esc(outcome.skill) + '</li>';
+  }).join('') + '</ul>';
+}
+function alignmentContent({ objectives, evidence, followUp }) {
+  return outcomeList(objectives) + '<p><strong>Evidence from this activity</strong> ' + esc(evidence) + '</p>' +
+    (followUp ? '<div class="outcome-follow-up"><h4>Optional classroom follow-up</h4>' + outcomeList(followUp.objectives) +
+      '<p>' + esc(followUp.task) + '</p>' +
+      (followUp.promptMt ? '<p lang="mt">' + esc(followUp.promptMt) + '</p>' : '') + '</div>' : '');
+}
+function missionOutcomes(alignment) {
+  return '<details class="mission-outcomes no-print"><summary>Learning outcomes</summary>' + alignmentContent(alignment) + '</details>';
+}
 function mission(index, content) {
   const [title, description] = missions[index - 1];
   return '<div class="mission-page theme-' + index + '"><nav class="mission-route no-print" aria-label="Repair missions">' + missionRoute() + '</nav>' +
-    heading('Mission ' + index + ' of 6', title, description, scene('mission', index - 1)) +
+    heading('Mission ' + index + ' of 6', title, description, scene('mission', index - 1)) + missionOutcomes(missionAlignment[index - 1]) +
     clueCard(index - 1, index === 6 ? 'Mystery envelope' : 'Investigator’s clue', clueText[index - 1]) + content +
     '<div class="actions mission-next no-print">' + navigate('← All missions', 'home') +
     navigate(index === 6 ? 'Final challenge →' : 'Next mission →', index === 6 ? 'final' : 'm' + (index + 1), 'class="primary"') + '</div></div>';
@@ -300,6 +319,7 @@ function missing() {
 function finale() {
   const values = state.answers.final || {};
   return heading('Final challenge', 'The Mdina Museum Needs Your Help', 'Design a display that a visitor can read accurately.', scene('history', 7)) +
+    missionOutcomes(finalAlignment) +
     clueCard(6, 'The curator’s note', 'Compare both gaps in years before you decide whether the middle marker belongs halfway along. Use the same scale for both gaps.') +
     panel('<h2>A new exhibition brief</h2><p>The board is 40 cm wide. It must cover 1600–2000. Put the 1693 earthquake and the 1973 museum opening on it. Use 1750 as a clearly labelled hypothetical checkpoint.</p><p><strong>Museum claim:</strong> “1750 sits halfway between 1693 and 1973 because the three labels are equally spaced.”</p><p><strong>Unfinished calculation:</strong> 1973 − 1750 = ___ years.</p><div class="split exhibit-split"><div class="exhibit"><h3>Draft A · Evenly spaced cards</h3>' +
     timeline({start:1600,markers:[{year:1680,label:1693},{year:1800,label:1750},{year:1920,label:1973}],label:'Evenly spaced draft'}) +
@@ -329,7 +349,7 @@ function notebook() {
     '<h3>Timeline diagram · 1500–2000</h3>' + timeline({markers:labMarkers()}) + '<h3>Reflection</h3>' + reflections.map((q,i) => note('reflection-' + i,q)).join('') +
     select('self','How independently could you explain your timeline?', [['with-help','I can explain it with help'],['some','I can explain some of it'],['independent','I can explain it independently']], state.notes.self).replace('<select required name="self">','<select data-note="self">'));
 }
-const resourceLabels = {guide:'Teacher guide',cards:'Event cards',worksheets:'Pupil worksheets',answers:'Answer keys',rubric:'Assessment rubric',sources:'Sources and licensing'};
+const resourceLabels = {guide:'Teacher guide',outcomes:'Learning outcomes',cards:'Event cards',worksheets:'Pupil worksheets',answers:'Answer keys',rubric:'Assessment rubric',sources:'Sources and licensing'};
 let resource = 'guide';
 function teacher() {
   return heading('Classroom resources', 'Teacher Mode', 'A 45-minute Year 5 session with optional investigations and printable materials.') +
@@ -337,7 +357,11 @@ function teacher() {
     panel('<h2>' + resourceLabels[resource] + '</h2>' + resources[resource]());
 }
 const resources = {
-  guide: () => '<p><strong>Inquiry:</strong> How can mathematics help us understand the history of Mdina?</p><p>Ask pupils to think first, discuss in pairs, test their thinking on a line and revise their explanation using evidence. Use the final assessment individually.</p><div class="table-wrap"><table><thead><tr><th>Minutes</th><th>Activity</th><th>Evidence to listen for</th></tr></thead><tbody><tr><td>0–5</td><td>Introduction and historical ordering</td><td>Compare place values and distinguish a period from a year.</td></tr><tr><td>5–12</td><td>Model a number line using the laboratory</td><td>Same visual distance represents the same number of years.</td></tr><tr><td>12–22</td><td>Build the physical timeline</td><td>Explain how centimetres were measured from 1500.</td></tr><tr><td>22–30</td><td>Calculate intervals in the time calculator</td><td>Justify subtraction or jumps with an equation.</td></tr><tr><td>30–38</td><td>Investigate the museum’s error</td><td>Compare numerical gaps with visual spacing.</td></tr><tr><td>38–45</td><td>Individual assessment and reflection</td><td>Transfer consistent scale to a 40 cm board.</td></tr></tbody></table></div><p><strong>Physical activity:</strong> Give each group a metre of string, ruler or tape, pegs, printed dated cards, paper and pencils. Label the ends 1500 and 2000. Ask pupils to predict, calculate, measure, peg and compare. Invite groups to explain how rounding to the nearest centimetre changes their measurements.</p><p><strong>Extensions:</strong> Historical portals, alternative museum cases, scale changes and hypothetical dates. In settings, pupils can choose Guided support through the Supported option, Independent practice or Extended challenges.</p><p><strong>Curriculum mapping from the brief:</strong> 6.1.1 reading and ordering whole numbers (M1), 6.1.2 positioning numbers on a number line (M2, M6), 6.1.3 place value (M1, M3), 6.1.4 comparing numbers (M1, M3, M4), and S5.1.4 historical development through Mdina. Official wording awaits source access.</p>',
+  guide: () => '<p><strong>Inquiry:</strong> How can mathematics help us understand the history of Mdina?</p><p>Ask pupils to think first, discuss in pairs, test their thinking on a line and revise their explanation using evidence. Use the final assessment individually.</p><div class="table-wrap"><table><thead><tr><th>Minutes</th><th>Activity</th><th>Evidence to listen for</th></tr></thead><tbody><tr><td>0–5</td><td>Introduction and historical ordering</td><td>Compare place values and distinguish a period from a year.</td></tr><tr><td>5–12</td><td>Model a number line using the laboratory</td><td>Same visual distance represents the same number of years.</td></tr><tr><td>12–22</td><td>Build the physical timeline</td><td>Explain how centimetres were measured from 1500.</td></tr><tr><td>22–30</td><td>Calculate intervals in the time calculator</td><td>Justify subtraction or jumps with an equation.</td></tr><tr><td>30–38</td><td>Investigate the museum’s error</td><td>Compare numerical gaps with visual spacing.</td></tr><tr><td>38–45</td><td>Individual assessment and reflection</td><td>Transfer consistent scale to a 40 cm board.</td></tr></tbody></table></div><p><strong>Physical activity:</strong> Give each group a metre of string, ruler or tape, pegs, printed dated cards, paper and pencils. Label the ends 1500 and 2000. Ask pupils to predict, calculate, measure, peg and compare. Invite groups to explain how rounding to the nearest centimetre changes their measurements.</p><p><strong>Extensions:</strong> Historical portals, alternative museum cases, scale changes and hypothetical dates. In settings, pupils can choose Guided support through the Supported option, Independent practice or Extended challenges.</p><p>Use <strong>Learning outcomes</strong> in Teacher Mode to see each mission’s curriculum links, assessment evidence and optional classroom follow-ups.</p>',
+  outcomes: () => '<p>These links open the official Year 5 outcomes. The descriptions identify the skills pupils practise within each outcome, using dates, historical intervals and scaled timelines.</p>' +
+    '<div class="outcome-overview">' + missionAlignment.map((alignment, index) =>
+      '<section class="outcome-row"><h3>Mission ' + (index + 1) + ' · ' + esc(missions[index][0]) + '</h3>' + alignmentContent(alignment) + '</section>').join('') +
+    '<section class="outcome-row"><h3>Final challenge · The Mdina Museum Needs Your Help</h3>' + alignmentContent(finalAlignment) + '</section></div>',
   cards: () => events.map((e, i) => '<article class="print-card"><figure><img src="assets/history-' + (i + 1) + '.webp" alt=""><figcaption>Illustration</figcaption></figure><div><h3>' +
     e.date + ' · ' + e.title + '</h3><p lang="mt">' + e.mt + '</p><p>' + source(e.source) + '</p></div></article>').join(''),
   worksheets: () => '<ol><li>Put the printed cards in historical order. Explain how you used place value to compare 1530 and 1693.</li><li>On a metre of string labelled 1500–2000, predict and measure the distance of each dated card. Show your calculation.</li><li>Find the years between 1530 and 1693, 1693 and 1973, and 1530 and 1973. Which of the first two gaps is longer and by how many years?</li><li>Draw a display with equal visual gaps and then one with proportional gaps. Which reflects time accurately and why?</li><li>Find the lengths you would need to display 500 years at 5, 10 and 20 years per centimetre. Which fits 50 cm exactly?</li><li>Position the hypothetical year 1800 between 1693 and 1973. Calculate both gaps and explain which endpoint is closer.</li></ol><h3>Individual transfer assessment</h3><p>A 40 cm display covers 1600–2000. Mark 1693, a hypothetical 1750 and 1973. Correct the claim that 1750 is halfway between 1693 and 1973. Find both gaps, choose the scale, measure from 1600 and explain how to catch spacing errors.</p><p>Working and evidence</p><p>____________________________________________________________</p><p>____________________________________________________________</p><p>____________________________________________________________</p>',
@@ -354,7 +378,7 @@ const resources = {
     ];
     return '<p>Judge each criterion independently. Use written working, talk, peg placement and revisions as evidence. The app checks objective answers; the teacher judges the explanations.</p><div class="table-wrap"><table><thead><tr>' + ['Criterion','Emerging','Developing','Achieved','Extending'].map(t => '<th>' + t + '</th>').join('') + '</tr></thead><tbody>' + descriptors.map(row => '<tr>' + row.map((cell,i) => i ? '<td>' + cell + '</td>' : '<th scope="row">' + cell + '</th>').join('') + '</tr>').join('') + '</tbody></table></div>';
   },
-  sources: () => '<p>Reference links require Internet access. Dates and curriculum codes follow the supplied brief and await independent review.</p><ul>' + Object.keys(sources).map(key => '<li>' + source(key) + '</li>').join('') + '</ul><h3>Asset register</h3><p>The storybook scenes are original generated illustrations for this project. The historical cards use artistic interpretations and link to written sources. Local copies of DM Sans and Bricolage Grotesque are provided under the SIL Open Font License.</p>'
+  sources: () => '<p>Reference links require Internet access. The curriculum documents give the full wording of the learning outcomes.</p><ul>' + Object.keys(sources).map(key => '<li>' + source(key) + '</li>').join('') + '</ul><h3>Asset register</h3><p>The storybook scenes are original generated illustrations for this project. The historical cards use artistic interpretations and link to written sources. Local copies of DM Sans and Bricolage Grotesque are provided under the SIL Open Font License.</p>'
 };
 function showFeedback(id, message, ok) {
   const target = $('#fb-' + id);

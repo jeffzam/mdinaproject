@@ -394,6 +394,13 @@ textarea { min-height: 84px; resize: vertical; }
 details { margin: .75rem 0; padding: .55rem .75rem; border-radius: 9px; background: #f0f8f3; }
 summary { cursor: pointer; font-weight: 800; }
 details[open] summary { margin-bottom: .4rem; }
+.mission-outcomes { border: 1px solid var(--line); background: var(--card); }
+.outcome-list { margin: .45rem 0 .6rem; padding-left: 1.3rem; }
+.outcome-list a { font-weight: 800; }
+.outcome-follow-up { margin-top: .75rem; padding-top: .6rem; border-top: 1px dashed var(--line); }
+.outcome-follow-up h4 { margin: 0; font-size: .95rem; }
+.outcome-row { padding: .85rem 0; border-top: 1px solid var(--line); }
+.outcome-overview { margin-top: .8rem; }
 .feedback {
   margin-top: .75rem;
   padding: .65rem .85rem;
@@ -712,7 +719,8 @@ th { background: #e7f2eb; }
   .top, .footer, .skip, .no-print, .clue-card, dialog, button, .illustrated-head .scene { display: none !important; }
   main { width: auto; padding: 0; max-width: none; }
   .panel, .illustrated-head { break-inside: avoid; background: white; box-shadow: none; border: 1px solid #aaa; }
-  .panel:has(.print-card), .panel:has(table) { break-inside: auto; }
+  .panel:has(.print-card), .panel:has(table), .panel:has(.outcome-overview) { break-inside: auto; }
+  .outcome-row { break-inside: avoid; }
   .print-only { display: block; }
   .print-card { grid-template-columns: 100px minmax(0,1fr); break-inside: avoid; border-color: #555; }
   .field textarea { display: none; }
